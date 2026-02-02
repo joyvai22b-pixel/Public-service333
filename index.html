@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Public Service | Official</title>
+    
+    <link rel="manifest" href="data:application/manifest+json,{%22name%22:%22Public%20Service%22,%22short_name%22:%22PS%22,%22start_url%22:%22.%22,%22display%22:%22standalone%22,%22background_color%22:%22%23FFD600%22,%22theme_color%22:%22%23FFD600%22}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+    <style>
+        body { font-family: 'Poppins', sans-serif; background-color: #F9FAFB; }
+        .input-box { background: #fff; border: 1.5px solid #E5E7EB; border-radius: 12px; padding: 14px 15px; width: 100%; margin-bottom: 12px; outline: none; }
+        .v-card { border: 2px solid transparent; background: white; transition: 0.3s; cursor: pointer; }
+        .v-card.selected { border-color: #FFD600; background: #FFFBEB; }
+        .hide { display: none !important; }
+        .radar { position: relative; width: 80px; height: 80px; background: #FFD600; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 40px auto; }
+        .radar::after { content: ""; position: absolute; width: 100%; height: 100%; border: 4px solid #FFD600; border-radius: 50%; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(2.5); opacity: 0; } }
+        @keyframes slide { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
+        .banner-text { animation: slide 15s linear infinite; white-space: nowrap; }
+    </style>
+</head>
+<body class="max-w-md mx-auto min-h-screen flex flex-col">
+
+    <div class="bg-yellow-400 overflow-hidden py-2 border-b">
+        <div class="banner-text text-xs font-bold text-black uppercase">
+            🎁 স্পেশাল অফার: পাবলিক সার্ভিস-এ প্রথম রাইড বুকিং-এ আকর্ষণীয় ছাড়! • 📞 হেল্পলাইন: 6289071110 • নিরাপদ যাত্রা আমাদের প্রতিশ্রুতি।
+        </div>
+    </div>
+
+    <header class="p-4 bg-white flex justify-between items-center shadow-sm">
+        <h1 class="text-2xl font-black italic tracking-tighter" onclick="tab('admin')">PUBLIC <span class="text-yellow-500">SERVICE</span></h1>
+        <a href="tel:6289071110" class="bg-gray-100 p-2 rounded-full border border-gray-200"><img src="https://cdn-icons-png.flaticon.com/512/3616/3616215.png" class="w-6"></a>
+    </header>
+
+    <main class="flex-grow p-4">
+        
+        <section id="sec-user">
+            <div class="bg-white p-5 rounded-3xl shadow-sm border border-gray-100">
+                <input type="text" id="u-name" placeholder="আপনার নাম" class="input-box">
+                <input type="tel" id="u-phone" placeholder="আপনার ফোন নম্বর" class="input-box">
+                <input type="text" id="u-from" placeholder="পিকআপ পয়েন্ট" class="input-box">
+                <input type="text" id="u-to" placeholder="ড্রপ পয়েন্ট" class="input-box">
+            </div>
+
+            <h3 class="font-black text-lg mt-6 mb-3">গাড়ি বেছে নিন</h3>
+            <div class="grid grid-cols-3 gap-2">
+                <div onclick="setVehicle('Bike', 10, this)" class="v-card p-3 rounded-2xl flex flex-col items-center shadow-sm">
+                    <img src="https://cdn-icons-png.flaticon.com/512/3721/3721619.png" class="w-10">
+                    <p class="text-[11px] font-bold mt-1">Bike (৳10)</p>
+                </div>
+                <div onclick="setVehicle('Auto', 15, this)" class="v-card p-3 rounded-2xl flex flex-col items-center shadow-sm">
+                    <img src="https://cdn-icons-png.flaticon.com/512/3202/3202926.png" class="w-10">
+                    <p class="text-[11px] font-bold mt-1">Auto (৳15)</p>
+                </div>
+                <div onclick="setVehicle('Toto', 12, this)" class="v-card p-3 rounded-2xl flex flex-col items-center shadow-sm">
+                    <img src="https://cdn-icons-png.flaticon.com/512/750/750235.png" class="w-10">
+                    <p class="text-[11px] font-bold mt-1">Toto (৳12)</p>
+                </div>
+            </div>
+            <button onclick="bookRide()" class="w-full bg-black text-white py-5 rounded-2xl font-black text-lg mt-8 shadow-2xl">এখনই বুক করুন</button>
+        </section>
+
+        <section id="sec-searching" class="hide text-center pt-10">
+            <div class="radar"><img src="https://cdn-icons-png.flaticon.com/512/3721/3721619.png" class="w-10"></div>
+            <h2 class="text-xl font-bold mt-10">ড্রাইভার খোঁজা হচ্ছে...</h2>
+            <p class="text-gray-500 text-sm">একটু অপেক্ষা করুন, ড্রাইভার কল দেবে।</p>
+            <button onclick="location.reload()" class="mt-10 text-red-500 underline font-bold">বাতিল করুন</button>
+        </section>
+
+        <section id="sec-driver" class="hide">
+            <div id="dr-login-box" class="bg-white p-6 rounded-3xl border shadow-md">
+                <h2 class="font-black text-xl mb-4">ড্রাইভার লগইন</h2>
+                <input type="tel" id="dr-login-ph" placeholder="রেজিস্টার্ড নম্বর" class="input-box">
+                <button onclick="driverDutyStart()" class="w-full bg-black text-white p-4 rounded-xl font-bold uppercase tracking-wide">ডিউটি শুরু</button>
+            </div>
+            
+            <div id="ride-display" class="hide mt-4 p-5 bg-white border-2 border-yellow-400 rounded-3xl shadow-xl">
+                <div class="flex justify-between items-center mb-3">
+                    <span class="bg-green-100 text-green-700 px-3 py-1 rounded-full text-[10px] font-bold">LIVE BOOKING</span>
+                    <button onclick="location.reload()" class="text-red-500 font-bold text-xs">OFF DUTY</button>
+                </div>
+                
+                <div class="space-y-2 border-b pb-4 mb-4">
+                    <p class="text-sm"><strong>কাস্টমার:</strong> <span id="disp-name">--</span></p>
+                    <p class="text-sm"><strong>ফোন:</strong> <a id="disp-ph" class="text-blue-600 font-bold underline">--</a></p>
+                    <p class="text-sm"><strong>পিকআপ:</strong> <span id="disp-from">--</span></p>
+                    <p class="text-sm"><strong>গন্তব্য:</strong> <span id="disp-to">--</span></p>
+                </div>
+
+                <button id="btn-accept" onclick="action('accepted')" class="w-full bg-black text-white p-4 rounded-xl font-bold mb-3">Accept Ride</button>
+                
+                <button id="btn-start" onclick="action('started')" class="hide w-full bg-green-600 text-white p-4 rounded-xl font-bold mb-3">Start Ride (যাত্রী উঠেছে)</button>
+                
+                <div id="end-box" class="hide">
+                    <p class="text-xs font-bold mb-2">কত কিমি পথ গিয়েছেন?</p>
+                    <input type="number" id="total-km" placeholder="মোট কিলোমিটার লিখুন" class="input-box border-black">
+                    <button onclick="calculateFare()" class="w-full bg-red-600 text-white p-4 rounded-xl font-bold">End Ride & Bill</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-admin" class="hide">
+            <div class="p-6 bg-white rounded-3xl border-2 border-black">
+                <h2 class="font-black mb-4 uppercase">Admin Access</h2>
+                <input type="password" id="adm-pass" placeholder="পিন কোড" class="input-box">
+                <button onclick="adminLogin()" class="w-full bg-black text-white p-4 rounded-xl">LOGIN</button>
+                
+                <div id="adm-dash" class="hide mt-6 pt-6 border-t">
+                    <input type="tel" id="new-dr-ph" placeholder="ড্রাইভার নম্বর" class="input-box">
+                    <select id="new-dr-cat" class="input-box">
+                        <option value="Bike">Bike (10/km)</option>
+                        <option value="Auto">Auto (15/km)</option>
+                        <option value="Toto">Toto (12/km)</option>
+                    </select>
+                    <button onclick="registerDriver()" class="w-full bg-green-500 text-white p-4 rounded-xl font-bold">এক্টিভেট (৭ দিন)</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <nav class="bg-white border-t p-4 flex justify-around sticky bottom-0">
+        <button onclick="tab('user')" class="flex flex-col items-center"><span class="text-xl">🏠</span><span class="text-[10px] font-bold">HOME</span></button>
+        <button onclick="tab('driver')" class="flex flex-col items-center"><span class="text-xl">🛵</span><span class="text-[10px] font-bold">DRIVER</span></button>
+    </nav>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyDJmu9uD5rT5ee1jNLpMQaTVIa_-yTrPzw",
+        databaseURL: "https://public-service-11054-default-rtdb.firebaseio.com",
+        projectId: "public-service-11054",
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let selV = ""; let vRate = 0; let activeDr = null;
+
+    function tab(t) {
+        document.querySelectorAll('section').forEach(s => s.classList.add('hide'));
+        document.getElementById('sec-' + t).classList.remove('hide');
+    }
+
+    function setVehicle(v, r, el) {
+        selV = v; vRate = r;
+        document.querySelectorAll('.v-card').forEach(c => c.classList.remove('selected'));
+        el.classList.add('selected');
+    }
+
+    function bookRide() {
+        const n = document.getElementById('u-name').value;
+        const p = document.getElementById('u-phone').value;
+        if(!n || !p || !selV) return alert("সব তথ্য পূরণ করুন!");
+        tab('searching');
+        db.ref('bookings/current').set({
+            customer: n, phone: p, from: document.getElementById('u-from').value,
+            to: document.getElementById('u-to').value, vehicle: selV, rate: vRate, status: 'pending'
+        });
+    }
+
+    function adminLogin() {
+        if(document.getElementById('adm-pass').value === "787648255") document.getElementById('adm-dash').classList.remove('hide');
+        else alert("ভুল পিন!");
+    }
+
+    function registerDriver() {
+        const ph = document.getElementById('new-dr-ph').value;
+        const cat = document.getElementById('new-dr-cat').value;
+        const rate = (cat === 'Bike') ? 10 : (cat === 'Auto' ? 15 : 12);
+        db.ref('drivers/' + ph).set({ active: true, category: cat, rate: rate, expiry: new Date().getTime() + 604800000 });
+        alert("ড্রাইভার এক্টিভেটেড!");
+    }
+
+    function driverDutyStart() {
+        const ph = document.getElementById('dr-login-ph').value;
+        db.ref('drivers/' + ph).once('value', (snap) => {
+            const d = snap.val();
+            if(d && d.active && d.expiry > new Date().getTime()) {
+                activeDr = d;
+                document.getElementById('dr-login-box').classList.add('hide');
+                document.getElementById('ride-display').classList.remove('hide');
+                
+                // Listen for bookings matching driver's vehicle
+                db.ref('bookings/current').on('value', (bSnap) => {
+                    const b = bSnap.val();
+                    if(b && b.vehicle === d.category) {
+                        document.getElementById('disp-name').innerText = b.customer;
+                        document.getElementById('disp-ph').innerText = b.phone;
+                        document.getElementById('disp-ph').href = "tel:" + b.phone;
+                        document.getElementById('disp-from').innerText = b.from;
+                        document.getElementById('disp-to').innerText = b.to;
+                    }
+                });
+            } else { alert("আইডি এক্টিভ নেই। যোগাযোগ: 6289071110"); }
+        });
+    }
+
+    function action(status) {
+        if(status === 'accepted') {
+            document.getElementById('btn-accept').classList.add('hide');
+            document.getElementById('btn-start').classList.remove('hide');
+        } else if(status === 'started') {
+            document.getElementById('btn-start').classList.add('hide');
+            document.getElementById('end-box').classList.remove('hide');
+        }
+        db.ref('bookings/current/status').set(status);
+    }
+
+    function calculateFare() {
+        const km = document.getElementById('total-km').value;
+        if(!km) return alert("কিলোমিটার দিন!");
+        const total = km * activeDr.rate;
+        alert("যাত্রা শেষ! মোট ভাড়া: ৳" + total);
+        db.ref('bookings/current').remove();
+        location.reload();
+    }
+</script>
+</body>
+</html>
